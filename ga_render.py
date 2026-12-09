@@ -253,6 +253,19 @@ def draw_relation(ax, spec, entities, renderer, log):
         return None
     axp = (a.get("x", 0), a.get("y", 0))
     bxy = (b.get("x", 0), b.get("y", 0))
+    # trim arrow to box edges when geometry is known, so lines never cross boxes
+    def edge_point(cx, cy, w, h, tx, ty):
+        dx, dy = tx - cx, ty - cy
+        n = math.hypot(dx, dy)
+        if n < 1e-6:
+            return (cx, cy)
+        ux, uy = dx / n, dy / n
+        k = min((w / 2) / max(abs(ux), 1e-9), (h / 2) / max(abs(uy), 1e-9))
+        return (cx + ux * k, cy + uy * k)
+    if "w" in a and "h" in a and "w" in b and "h" in b:
+        start = edge_point(axp[0], axp[1], a["w"], a["h"], bxy[0], bxy[1])
+        end = edge_point(bxy[0], bxy[1], b["w"], b["h"], axp[0], axp[1])
+        axp, bxy = start, end
     style = spec.get("style", "arrow")
     color = color_of(spec.get("color", "#333333"), spec.get("palette_override"))
     if style == "dashed":
@@ -267,7 +280,7 @@ def draw_relation(ax, spec, entities, renderer, log):
     ar = FancyArrowPatch(axp, bxy, arrowstyle=arr, connectionstyle=f"arc3,rad={rad}",
                          color=color, linewidth=spec.get("linewidth", 1.6),
                          linestyle=ls, mutation_scale=spec.get("arrow_size", 13),
-                         shrinkA=spec.get("shrink", 6), shrinkB=spec.get("shrink", 6),
+                         shrinkA=spec.get("shrink", 5), shrinkB=spec.get("shrink", 5),
                          transform=ax.transData, zorder=4)
     ar.set_figure(ax.figure)
     ar.set_gid("layer-relations")
@@ -279,9 +292,9 @@ def draw_relation(ax, spec, entities, renderer, log):
         dx, dy = bxy[0] - axp[0], bxy[1] - axp[1]
         n = math.hypot(dx, dy) or 1
         px, py = -dy / n, dx / n
-        off = spec.get("label_offset", 16)
+        off = spec.get("label_offset", 18)
         draw_centered_text(ax, renderer, mx + px * off, my + py * off, label,
-                           spec.get("fontsize", 8), "#222222", "layer-labels",
+                           spec.get("fontsize", 7.5), "#222222", "layer-labels",
                            max_w=180, shrink=True)
     return ar
 
@@ -486,17 +499,27 @@ def draw_panel(fig, ax, panel, renderer, entities_index, log, axes_rect, spec_di
     if panel.get("background"):
         ax.set_facecolor(panel["background"])
     entities = {}
+    panel_ref = panel.get("source_ref")
     for ent in panel.get("entities", []):
         if not ent.get("id"):
             log.append({"level": "warning", "msg": f"panel {panel_id}: entity without id skipped"})
             continue
+        if not ent.get("source_ref") and panel_ref:
+            ent["source_ref"] = panel_ref
         entities[ent["id"]] = ent
         draw_node(ax, ent, renderer, log)
     for rel in panel.get("relations", []):
+        if not rel.get("source_ref") and panel_ref:
+            rel["source_ref"] = panel_ref
         draw_relation(ax, rel, entities, renderer, log)
     for sb in panel.get("scalebars", []):
+        if not sb.get("source_ref") and panel_ref:
+            sb["source_ref"] = panel_ref
         draw_scalebar(ax, sb, log)
     if panel.get("legend"):
+        for entry in panel["legend"].get("entries", []):
+            if not entry.get("source_ref") and panel_ref:
+                entry["source_ref"] = panel_ref
         draw_panel_legend(ax, panel["legend"], renderer, log)
     if panel.get("title"):
         t = ax.text(0.01, 0.995, panel["title"], transform=ax.transAxes, fontsize=9.5,
@@ -511,7 +534,7 @@ def draw_panel(fig, ax, panel, renderer, entities_index, log, axes_rect, spec_di
 
 def draw_panel_legend(ax, legend_spec, renderer, log):
     x, y = legend_spec.get("x", 70), legend_spec.get("y", 70)
-    dy = legend_spec.get("spacing", 26)
+    dy = legend_spec.get("spacing", 36)
     horizontal = legend_spec.get("orientation", "vertical") == "horizontal"
     pitch = legend_spec.get("pitch", 200)
     entries = legend_spec.get("entries", [])
@@ -521,12 +544,13 @@ def draw_panel_legend(ax, legend_spec, renderer, log):
         else:
             xx, yy = x, y - i * dy
         c = color_of(entry.get("color", "gray"), legend_spec.get("palette_override"))
-        ax.add_patch(Rectangle((xx, yy - 5), 14, 10, facecolor=c, edgecolor="#111111",
+        ax.add_patch(Rectangle((xx, yy - 6), 16, 12, facecolor=c, edgecolor="#111111",
                                linewidth=0.8, zorder=6, gid="layer-legends"))
-        draw_centered_text(ax, renderer, xx + 22, yy, entry.get("text", ""),
+        draw_centered_text(ax, renderer, xx + 26, yy, entry.get("text", ""),
                            entry.get("fontsize", 8), "#111111", "layer-legends",
+                           ha="left",
                            max_w=min(legend_spec.get("max_w", 340),
-                                     pitch - 26 if horizontal else 340),
+                                     pitch - 30 if horizontal else 340),
                            shrink=True)
         if entry.get("evidence") and legend_spec.get("show_evidence"):
             t = ax.text(xx + 22, yy - 11, entry["evidence"], fontsize=5.5,
@@ -552,7 +576,13 @@ def draw_text_panel(ax, panel, renderer, log):
         if line_h(fontsize) * len(lines) <= 920 or attempt == 5:
             break
         fontsize = max(fontsize * 0.85, 5.0)
-    y = 1000 - panel.get("top_margin", 10) - (64 if panel.get("title") else 0)
+    # offsets in pixels, converted to data units (robust to panel height)
+    def px2data(p):
+        h = max(ax.bbox.height, 1)
+        return p * (1000.0 / h)
+    title_h = px2data(38) if panel.get("title") else 0
+    top_margin = px2data(10)
+    y = 1000 - top_margin - title_h
     ha = {"left": "left", "center": "center", "right": "right"}.get(align, "left")
     x = {"left": 10, "center": 500, "right": 990}.get(align, 10)
     for line in lines:
@@ -561,9 +591,81 @@ def draw_text_panel(ax, panel, renderer, log):
         t.set_gid("layer-labels")
         y -= line_h(fontsize)
     if panel.get("title"):
-        t = ax.text(10, 990, panel["title"], fontsize=9.5, ha="left", va="top",
-                    weight="bold", family=ax.figure._cjk_font, zorder=6)
+        t = ax.text(10, 1000 - top_margin, panel["title"], fontsize=9.5, ha="left",
+                    va="top", weight="bold", family=ax.figure._cjk_font, zorder=6)
         t.set_gid("layer-titles")
+
+
+def auto_layout(panels, width_mm, height_mm):
+    """Assign regions automatically by role when panels omit `region`.
+
+    Roles: question, method, result, conclusion, panel, legend.
+    Grid: question | method on row 1; result | (next) on row 2;
+    conclusion/legend become full-width strips at the bottom.
+    """
+    full = [p for p in panels if p.get("role") in ("conclusion", "legend", "text")]
+    grid = [p for p in panels if p not in full]
+    n_full = len(full)
+    strip_h = 0.075
+    strip_gap = 0.006
+    rows, cols = 2, 2
+    if len(grid) <= 2:
+        rows, cols = 1, len(grid) or 1
+    elif len(grid) <= 4:
+        rows, cols = 2, 2
+    else:
+        rows, cols = 2, math.ceil(len(grid) / 2)
+    top = 0.935
+    bottom = (strip_h + strip_gap) * n_full + 0.055
+    avail_h = top - bottom
+    margin_x, margin_y = 0.015, 0.008
+    cell_w = (1.0 - 2 * margin_x) / cols
+    cell_h = (avail_h - (rows - 1) * margin_y) / rows
+    for i, p in enumerate(grid):
+        r, c = divmod(i, cols)
+        p["region"] = [margin_x + c * cell_w,
+                       top - (r + 1) * cell_h - r * margin_y,
+                       cell_w - 0.004, cell_h - 0.004]
+    for i, p in enumerate(full):
+        p["region"] = [margin_x, 0.018 + i * (strip_h + strip_gap),
+                       1.0 - 2 * margin_x, strip_h]
+    return panels
+
+
+def auto_arrange(panel):
+    """Assign entity positions/sizes when omitted: horizontal chain, wrap at 4."""
+    ents = panel.get("entities", [])
+    if not ents:
+        return panel
+    xlim = panel.get("xlim", [0, 1000])
+    ylim = panel.get("ylim", [0, 700])
+    n = len(ents)
+    if n <= 3:
+        per_row = n
+        rows = 1
+    else:
+        per_row = math.ceil(n / 2)
+        rows = 2
+    # estimate label width
+    for i, e in enumerate(ents):
+        if "x" in e and "y" in e:
+            continue
+        label = e.get("label", "")
+        w = max(min(160 + 7.2 * len(label), 330), 120)
+        h = e.get("h", 100)
+        e.setdefault("fontsize", 7.5)
+        r, c = divmod(i, per_row)
+        span = xlim[1] - xlim[0]
+        yspan = ylim[1] - ylim[0]
+        x = xlim[0] + span * (c + 0.5) / per_row
+        y = ylim[1] - yspan * (r + 0.5) / rows
+        if rows == 1:
+            y = (ylim[0] + ylim[1]) / 2
+        e.setdefault("x", x)
+        e.setdefault("y", y)
+        e.setdefault("w", w)
+        e.setdefault("h", h)
+    return panel
 
 
 def render(spec_path, outdir, dpi=300, log_path=None):
@@ -577,6 +679,12 @@ def render(spec_path, outdir, dpi=300, log_path=None):
     # figure geometry ------------------------------------------------------
     width_mm = float(spec.get("canvas", {}).get("width_mm", 180))
     height_mm = float(spec.get("canvas", {}).get("height_mm", 210))
+    panels = spec.get("panels", [])
+    if spec.get("layout") == "auto":
+        auto_layout(panels, width_mm, height_mm)
+    for p in panels:
+        if p.get("kind") in ("schematic", "flowchart", "mechanism", "legend"):
+            auto_arrange(p)
     fig = plt.figure(figsize=(width_mm / 25.4, height_mm / 25.4), dpi=dpi,
                      facecolor="white")
     fig._cjk_font = None
@@ -596,7 +704,6 @@ def render(spec_path, outdir, dpi=300, log_path=None):
     plt.rcParams["ps.fonttype"] = 42
 
     # panels ----------------------------------------------------------------
-    panels = spec.get("panels", [])
     if not panels:
         log.append({"level": "error", "msg": "spec has no panels"})
     for p in panels:
