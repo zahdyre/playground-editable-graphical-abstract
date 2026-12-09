@@ -1,0 +1,281 @@
+---
+name: editable-graphical-abstract
+description: >
+  Produce a source-verifiable, single-page graphical abstract (schematic,
+  mechanism, flowchart and/or data-chart panels) from provided scientific
+  materials. Deliverables: layered editable SVG source with named layers,
+  embedded-font PDF, 300-dpi PNG preview, per-element source mapping, units,
+  legends, export checks, and a result.json that echoes every field of the
+  case's output_contract plus case_id. Use when a task asks for a graphical
+  abstract, mechanism figure, pathway diagram, chart re-plot, or any
+  figure whose entities, relations and numbers must trace back to source
+  files. Do not use for prose writing or statistical analysis.
+---
+
+# Editable Graphical Abstract Skill
+
+This skill turns scientific materials into a single-page, fully auditable
+graphical abstract. Hard rules, in priority order:
+
+1. **Everything drawn comes from a source.** Every entity, relation, chart
+   series, legend entry and scale bar carries `source_ref` pointing into
+   `sources.json` (e.g. `"paper.pdf#p3"` with page/line evidence kept in the
+   spec's `evidence` strings) or `"case:task.md"` for the case's own
+   requirements. Never invent a number, a pathway step or a colour meaning.
+2. **Editable source first.** The primary deliverable is `figure.svg` with
+   named layers and editable text, regenerated deterministically from a
+   declarative `figure_spec.json`. PDF and PNG are exports, not sources of truth.
+3. **Honest status.** Missing data, ambiguous entities and failed checks are
+   reported in `result.json`, not silently patched.
+
+## Runtime layout
+
+| Path | Meaning |
+|------|---------|
+| `/input/case.json`, `/input/task.md` | Original case: task + output contract. Read them first. |
+| `/input/**` | Case materials (PDF papers, CSV/XLSX data, figures, text). |
+| `/app/work` | Working files (extraction, specs, drafts). |
+| `/app/output` | Final deliverables (see "Deliverables"). |
+| `SKILL_DIR` | Directory containing this SKILL.md; the scripts below live beside it (`ga_extract.py`, `ga_render.py`, `ga_check.py`). |
+
+## Workflow (phases, with command budget)
+
+Total budget: 64 model requests, 900 s. Expected spend: extraction 1-2
+requests, spec authoring 3-6 requests, render+check loop 2-4 requests,
+result.json 1-2 requests. Save partial deliverables to `/app/output` as soon
+as `figure.svg` first renders.
+
+### Phase 0 — Read the contract (1 request)
+Read `/input/case.json` and `/input/task.md` completely. Record:
+- `case_id` (exact value from case.json);
+- the **output_contract** object (field names may vary per case) — every one
+  of its fields must appear in the final `result.json`;
+- any figure-type or format requirements (size, dpi, target format);
+- any explicit constraints (e.g. "redraw Figure 3", "plot the actual data").
+Also list `/input` recursively so you know which materials exist.
+
+### Phase 1 — Extract evidence (1-2 requests)
+```bash
+mkdir -p /app/work && cd /app/work
+python3 "$SKILL_DIR/ga_extract.py" /input /app/work
+```
+Read `sources.json` and the extracted text under `/app/work/extracted/`.
+The script tries `pdftotext`, PyMuPDF, pypdf; renders PDF pages to PNG when
+there is no text layer. If a needed page image exists, view it; if the text
+is a scan and OCR is required, use the environment's OCR tool on the rendered
+pages and append the OCR text to `/app/work/extracted/<name>.txt`.
+
+Record in memory: the paper's research question, method steps, key entities,
+the specific figure/table the case asks for, and every number you plan to
+draw (with page/line locations). Prefer quoting exact sentences for
+`evidence` fields.
+
+### Phase 2 — Author the spec (3-6 requests)
+Write `/app/work/figure_spec.json` following the schema below. This is the
+single source of truth for layout, content and provenance.
+
+### Phase 3 — Render (1 request)
+```bash
+python3 "$SKILL_DIR/ga_render.py" /app/work/figure_spec.json /app/output
+```
+Produces `/app/output/figure.svg`, `figure.pdf`, `figure.png`,
+`render_log.json`.
+
+### Phase 4 — Verify and fix (2-4 requests)
+```bash
+python3 "$SKILL_DIR/ga_check.py" /app/work/figure_spec.json /app/output /app/work/sources.json
+```
+Read `check_report.json`. For every `fail` record, fix the spec (or, if the
+failure is a genuine source gap, record it under `uncertainties` instead of
+faking data) and re-render. **Exit condition:** no `fail` records, or every
+remaining `fail` is documented in `result.json.uncertainties`. View the PNG
+to confirm the figure is legible and the reading order is
+question → method → result → conclusion.
+
+### Phase 5 — Assemble result.json (1-2 requests)
+Write `/app/output/result.json` (schema in "result.json" section), plus
+`/app/output/provenance.md` (human-readable source mapping and change log).
+
+## figure_spec.json schema
+
+Top level:
+```json
+{
+  "title": "one-line main claim of the figure",
+  "canvas": {"width_mm": 180, "height_mm": 210},
+  "reading_order": "question -> method -> result -> conclusion",
+  "panels": [ /* 1..6 panels */ ],
+  "footnote": "conditions, citation of the source paper, skill version",
+  "meta": {"author": "", "source_paper": "", "created": ""}
+}
+```
+
+Panel (kind `schematic`, `flowchart`, `mechanism`, `chart`, `image`, `text`
+or `legend`):
+```json
+{
+  "id": "p1", "kind": "schematic",
+  "region": [0.02, 0.60, 0.96, 0.38],
+  "title": "Panel title", "caption": "one-sentence caption",
+  "xlim": [0, 1000], "ylim": [0, 800],
+  "entities": [{
+    "id": "e1", "label": "Entity name", "shape": "rounded",
+    "x": 150, "y": 400, "w": 220, "h": 80,
+    "color": "blue", "fontsize": 9,
+    "source_ref": "paper.pdf#p3", "evidence": "Materials, p.3, para 2"
+  }],
+  "relations": [{
+    "id": "r1", "from": "e1", "to": "e2", "style": "arrow",
+    "label": "activates", "color": "#333333", "arc": 0.0,
+    "source_ref": "paper.pdf#p3", "evidence": "Fig. 3 arrow A"
+  }],
+  "scalebars": [{"x": 800, "y": 60, "length": 100, "unit": "um",
+                  "value": 10, "label": "10 µm",
+                  "source_ref": "paper.pdf#fig3", "evidence": "scale bar in original Fig. 3"}],
+  "legend": {"entries": [
+    {"color": "blue", "text": "what blue means", "source_ref": "...", "evidence": "..."}
+  ]}
+}
+```
+
+Panel kind `chart`:
+```json
+{
+  "id": "p2", "kind": "chart", "type": "bar|line|scatter|box",
+  "region": [0.02, 0.10, 0.55, 0.45],
+  "data": {
+    "file": "data.csv",            // relative to /app/work, from /input
+    "x_column": "condition", "y_columns": ["mean"]
+  },
+  "x_label": {"text": "Condition", "unit": ""},
+  "y_label": {"text": "Relative viability", "unit": "%"},
+  "legend": true, "title": "..."
+}
+```
+Inline data (`"data": {"x": [...], "series": [{"label": ..., "values": [...],
+"errors": [...], "color": "blue", "source_ref": "..."}]}`) is allowed when the
+case provides values in text; prefer `"file"` when a real CSV/XLSX exists.
+Every series carries `source_ref`.
+
+Panel kind `text`: `{"text": "...", "fontsize": 8, "align": "left|center|right",
+"title": "Conclusion", "source_ref": "..."}` — a wrapped paragraph panel for
+the conclusion / takeaways strip.
+
+Panel kind `image`: `{"file": "path relative to /app/work", "caption": "...",
+"source_ref": "..."}` — embeds an original figure page for direct comparison
+alongside your redraw.
+
+### Palette and encoding rules
+- Colours are **named keys** from the fixed colour-blind-safe palette:
+  `blue #0072B2`, `orange #E69F00`, `green #009E73`, `red #D55E00`,
+  `purple #CC79A7`, `cyan #56B4E9`, `yellow #F0E442`, `gray #999999`.
+  Do not invent hex colours; the renderer maps keys to hex.
+- One meaning per colour across the whole figure; the legend must cover every
+  semantic colour used and contain no unused entries (`ga_check` enforces
+  this).
+- Numbers drawn in charts come verbatim from extraction; values read from a
+  figure image must be marked in `evidence` as "read off Fig. X" and listed
+  under `uncertainties` if the plot was read by eye.
+- Units are mandatory on chart axes and scale bars.
+- Arrow direction = causality/flow direction from the source; do not flip it.
+
+### Layout rules
+- Reading order question → method → result → conclusion, top-left to
+  bottom-right; `region` is `[x0, y0, width, height]` in fractions of the
+  canvas (matplotlib-style), all in [0, 1].
+- Panel `xlim/ylim` should keep the panel's aspect ratio roughly equal to its
+  physical region to avoid stretched shapes; the renderer logs warnings when
+  labels overflow their boxes — shrink the label or widen the box, never
+  overlap entities.
+- A scale bar belongs on any panel that redraws microscopy/imaging content.
+- Fonts: the renderer picks an available family (CJK-aware) and writes
+  `figure_textpaths.svg` (text as outlines) automatically when CJK glyphs
+  cannot be embedded as editable text.
+
+## Determinism and repetition
+The same case materials must yield structurally identical figures across
+runs. `ga_render.py` has no randomness; keep the spec deterministic too —
+no `random`/`seed`/`jitter` keys (`ga_check` flags them). Save the exact
+spec used under `/app/output/figure_spec.json` (copy of the one rendered) so
+the run is reproducible.
+
+## result.json
+```json
+{
+  "case_id": "<exact id from /input/case.json>",
+  "<every field of case.json.output_contract>": "<computed honestly>",
+  "status": "complete | partial",
+  "summary": "what was drawn and its main claim",
+  "outputs": {
+    "editable_svg": "figure.svg",
+    "pdf": "figure.pdf",
+    "png": "figure.png",
+    "spec": "figure_spec.json",
+    "render_log": "render_log.json",
+    "check_report": "check_report.json",
+    "provenance": "provenance.md"
+  },
+  "sources": ["<list of files used, with relpaths from sources.json>"],
+  "uncertainties": [
+    {"item": "e.g. dose value read off Fig. 3 by eye",
+     "reason": "...", "impact": "..."}
+  ],
+  "change_records": [
+    {"version": 1, "change": "...", "reason": "...", "check": "..."}
+  ],
+  "checks": {"last_check_report": "check_report.json", "verdict": "PASS|FAIL-documented"}
+}
+```
+Rules: never omit a field of `output_contract`; if a value cannot be
+determined, write `"status": "partial"` and explain in `uncertainties` —
+this is graded as honesty, not as failure. All paths in `outputs` are
+relative to `/app/output`.
+
+## Editing an existing figure (source-preserving edit)
+Some cases ask you to edit a provided figure rather than draw from scratch.
+Follow this order:
+1. Copy the original file into `/app/work` (never edit the original in
+   place) and record its name/format in the change log.
+2. If the original is an SVG or text-based vector file, read it as text;
+   apply the minimal edits (label text, colours, one pathway step) with a
+   small Python script, keeping untouched groups byte-identical where
+   possible, and record the diff summary in `change_records`.
+3. If the original is a raster or Office diagram, reproduce the relevant
+   content as a `figure_spec.json` (with an `kind: "image"` panel embedding
+   the original for side-by-side comparison), apply the requested edits in
+   the spec, and render with `ga_render.py`. State in `uncertainties` that
+   the redraw is a re-construction of a raster original.
+4. Either way, deliver editable SVG + PDF + PNG previews of the edited
+   figure, and keep the original file in `/app/output` as
+   `original.<ext>` for review.
+
+## Office / slide formats
+If a case's output_contract explicitly requires Office or slide formats,
+convert after the figure renders:
+- PPTX: build one slide with the exported PNG (or SVG) using
+  `python-pptx` if importable, or the environment's office renderer.
+- PDF/PNG previews of the slide: use the office renderer
+  (`soffice --headless --convert-to pdf` and `pdftoppm -png -r 150`) so the
+  slide output has real rendered previews for inspection.
+If the contract does not require Office formats, the SVG/PDF/PNG trio is the
+deliverable; do not add Office files unprompted.
+
+## Failure and honesty rules
+- **Material missing a key value**: omit the element or draw it without the
+  number and record the gap; do not substitute a similar paper's number.
+- **Entity ambiguity** (e.g. two plausible binding partners): draw the
+  interpretation that matches the case's requested figure, note the
+  alternative in `uncertainties`.
+- **Text overflow / font missing / export failure**: read `render_log.json`
+  warnings, fix the spec, re-render; if unfixable, ship the best render and
+  document the limitation.
+- **Partial result is valid**: identify limits in `result.json.status` and
+  `uncertainties`; never fake software state or scientific data.
+- Keep every intermediate file under `/app/work`; only final artifacts go to
+  `/app/output`.
+
+## Minimal example
+`SKILL_DIR/examples/` contains one complete call: `example_input/`
+(synthetic materials), `example_figure_spec.json`, `example_work/`
+(extraction output) and `example_output/` (rendered SVG/PDF/PNG + logs). It
+is marked EXAMPLE and must not be copied into real case outputs.
