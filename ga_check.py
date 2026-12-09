@@ -36,6 +36,32 @@ def fail(rep, code, msg, level="fail"):
     rep["records"].append({"check": code, "level": level, "msg": msg})
 
 
+def is_number(v):
+    try:
+        float(v)
+        return True
+    except (TypeError, ValueError):
+        return False
+
+
+def read_table(path):
+    import csv
+    try:
+        with open(path, "r", encoding="utf-8-sig", newline="") as fh:
+            return list(csv.DictReader(fh))
+    except Exception:
+        return []
+
+
+def resolve_data_file(fname, spec):
+    spec_dir = os.path.dirname(os.path.abspath(spec.get("_spec_path", ""))) or "."
+    for cand in (os.path.join(spec_dir, fname), os.path.join(spec_dir, os.path.basename(fname)),
+                 os.path.join(os.getcwd(), fname), os.path.join(os.getcwd(), os.path.basename(fname))):
+        if os.path.isfile(cand):
+            return cand
+    return None
+
+
 def check_source_refs(spec, sources, rep):
     known = set()
     if sources:
@@ -45,34 +71,37 @@ def check_source_refs(spec, sources, rep):
             known.add(f.get("relpath") or f.get("path") or "")
     missing = []
     for panel in spec.get("panels", []):
-        if not panel.get("source_ref") and panel.get("kind") not in ("legend",):
-            missing.append(f"panel {panel.get('id', '?')} has no panel-level source_ref")
+        pref = panel.get("source_ref") or spec.get("meta", {}).get("source_paper")
+        if not pref and panel.get("kind") not in ("legend",):
+            missing.append(f"panel {panel.get('id', '?')} has no source_ref (and no top-level source_paper)")
         for ent in panel.get("entities", []):
-            ref = ent.get("source_ref")
+            ref = ent.get("source_ref") or pref
             if not ref:
                 missing.append(f"entity {ent.get('id', '?')} in panel {panel.get('id', '?')}")
-            elif sources and ref not in known and not ref.startswith("case:"):
+            elif sources and ref not in known and not str(ref).startswith("case:"):
                 missing.append(f"entity {ent.get('id', '?')}: unresolved source_ref {ref!r}")
         for rel in panel.get("relations", []):
-            ref = rel.get("source_ref")
+            ref = rel.get("source_ref") or pref
             if not ref:
                 missing.append(f"relation {rel.get('id', '?')} in panel {panel.get('id', '?')}")
         for sb in panel.get("scalebars", []):
-            if not sb.get("source_ref"):
+            if not (sb.get("source_ref") or pref):
                 missing.append(f"scalebar in panel {panel.get('id', '?')}")
         legend = panel.get("legend")
         if legend:
             for entry in legend.get("entries", []):
-                if not entry.get("source_ref"):
+                if not (entry.get("source_ref") or pref):
                     missing.append(f"legend entry {entry.get('text', '?')!r}")
         if panel.get("kind") == "chart":
             data = panel.get("data", {})
+            if isinstance(data, str):
+                data = {"file": data}
             if "file" in data and data["file"] and sources:
                 base = os.path.basename(data["file"])
                 if not any(base == os.path.basename(k) for k in known):
                     missing.append(f"chart data file {data['file']!r} not found in sources.json")
-            for s in data.get("series", []):
-                if not s.get("source_ref"):
+            for s in (data.get("series") or []):
+                if not (s.get("source_ref") or pref):
                     missing.append(f"chart series {s.get('label', '?')!r}")
     if missing:
         fail(rep, "source_refs", "missing/unresolved source_refs: " + "; ".join(missing[:8]))
@@ -117,7 +146,21 @@ def check_units(spec, rep):
             has_numeric = bool(data.get("series") or data.get("file"))
             if has_numeric:
                 xl, yl = panel.get("x_label"), panel.get("y_label")
-                if not (xl and xl.get("unit")):
+                x_categorical = False
+                try:
+                    data = panel.get("data", {})
+                    if isinstance(data, str):
+                        data = {"file": data}
+                    fpath = resolve_data_file(data.get("file", ""), spec)
+                    if fpath:
+                        rows = read_table(fpath)
+                        xcol = data.get("x_column")
+                        if xcol and rows and xcol in rows[0]:
+                            vals = [r.get(xcol) for r in rows[1:]]
+                            x_categorical = bool(vals) and not all(is_number(v) for v in vals)
+                except Exception:
+                    x_categorical = False
+                if not x_categorical and not (xl and xl.get("unit")):
                     problems.append(f"chart {panel.get('id', '?')}: x axis unit missing")
                 if not (yl and yl.get("unit")):
                     problems.append(f"chart {panel.get('id', '?')}: y axis unit missing")
@@ -205,6 +248,8 @@ def main():
     args = ap.parse_args()
 
     spec = load(args.spec)
+    if spec is not None:
+        spec["_spec_path"] = args.spec
     rep = {"spec": os.path.abspath(args.spec), "outdir": os.path.abspath(args.outdir),
            "records": []}
     if spec is None:
