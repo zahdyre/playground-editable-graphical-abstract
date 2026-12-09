@@ -1,0 +1,51 @@
+{
+  "spec": "C:\\Users\\22519\\.bohrium\\desktop\\prod\\sessions\\52beb0d3-4a4e-4060-964f-405e2b06dc21\\submission\\examples\\example_figure_spec.json",
+  "outdir": "C:\\Users\\22519\\.bohrium\\desktop\\prod\\sessions\\52beb0d3-4a4e-4060-964f-405e2b06dc21\\submission\\examples\\example_output",
+  "records": [
+    {
+      "check": "schema",
+      "level": "pass",
+      "msg": "4 panels with unique ids"
+    },
+    {
+      "check": "determinism",
+      "level": "pass",
+      "msg": "no randomness markers in spec"
+    },
+    {
+      "check": "source_refs",
+      "level": "pass",
+      "msg": "all drawn elements carry resolvable source_refs"
+    },
+    {
+      "check": "legend_consistency",
+      "level": "pass",
+      "msg": "legend colours match drawn colours"
+    },
+    {
+      "check": "units",
+      "level": "pass",
+      "msg": "axes and scalebars carry units"
+    },
+    {
+      "check": "exports",
+      "level": "pass",
+      "msg": "svg/pdf/png present with non-trivial sizes"
+    },
+    {
+      "check": "png_dpi",
+      "level": "pass",
+      "msg": "PNG at 300 dpi, [2623, 2479] px"
+    },
+    {
+      "check": "svg_layers",
+      "level": "pass",
+      "msg": "layers present: layer-panels, layer-labels, layer-relations, layer-entities"
+    }
+  ],
+  "summary": {
+    "pass": 8,
+    "fail": 0,
+    "verdict": "PASS"
+  }
+}
