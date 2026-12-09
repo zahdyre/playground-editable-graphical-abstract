@@ -5,6 +5,10 @@ materials. Nothing here is a real study or a formal case answer.
 
 - `example_input/` — synthetic materials (a study summary and one CSV).
 - `example_figure_spec.json` — the declarative figure spec.
+- `example_figure_spec.json` — hand-placed spec (explicit regions) demonstrating
+  every panel kind. For minimal-effort specs, use `"layout": "auto"` (see
+  SKILL.md): panels are placed by `role` and entities auto-arrange, so no
+  coordinates are needed.
 - `example_work/` — extraction output (`sources.json`, extracted text).
 - `example_output/` — rendered deliverables kept inside the submission:
   `figure.svg` (layered editable SVG, UTF-8 text resource), `render_log.json`,
