@@ -166,14 +166,18 @@ make the `method` or `result` panel redraw that figure's content
 (entities = its objects/cells/steps, a scalebar when it shows microscopy),
 and add an extra `kind: "image"` panel embedding the original page image for
 side-by-side comparison (`"file"` = the rendered page PNG from
-`/app/work/extracted/`).
+`/app/work/extracted/`). When the original figure has labelled sub-panels
+(Fig. 3A, 3B, ...), draw **one panel per sub-figure**, keep the original
+letters in the panel titles (e.g. `"Fig. 3A: ..."`), and preserve the
+original left-to-right reading order of the sub-figures.
 
 ### Phase 3 — Render (1 request)
 ```bash
 python3 "$SKILL_DIR/ga_render.py" /app/work/figure_spec.json /app/output
 ```
 Produces `/app/output/figure.svg`, `figure.pdf`, `figure.png`,
-`render_log.json`.
+`render_log.json`. **Always view `figure.png` with the image tool next** —
+before Phase 4 — and note anything unreadable or wrong.
 
 ### Phase 4 — Verify and fix (2-4 requests)
 ```bash
@@ -182,9 +186,9 @@ python3 "$SKILL_DIR/ga_check.py" /app/work/figure_spec.json /app/output /app/wor
 Read `check_report.json`. For every `fail` record, fix the spec (or, if the
 failure is a genuine source gap, record it under `uncertainties` instead of
 faking data) and re-render. **Exit condition:** no `fail` records, or every
-remaining `fail` is documented in `result.json.uncertainties`. View the PNG
-to confirm the figure is legible and the reading order is
-question → method → result → conclusion.
+remaining `fail` is documented in `result.json.uncertainties`. Confirm the
+figure is legible and the reading order is question → method → result →
+conclusion.
 
 ### Phase 5 — Assemble result.json (1-2 requests)
 Write `/app/output/result.json` (schema in "result.json" section), plus
