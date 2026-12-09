@@ -6,8 +6,11 @@ materials. Nothing here is a real study or a formal case answer.
 - `example_input/` — synthetic materials (a study summary and one CSV).
 - `example_figure_spec.json` — the declarative figure spec.
 - `example_work/` — extraction output (`sources.json`, extracted text).
-- `example_output/` — rendered deliverables: `figure.svg` (layered editable
-  SVG), `figure.pdf`, `figure.png`, `render_log.json`, `check_report.json`.
+- `example_output/` — rendered deliverables kept inside the submission:
+  `figure.svg` (layered editable SVG, UTF-8 text resource), `render_log.json`,
+  `check_report.json`. The `figure.pdf` and `figure.png` exports are produced
+  by the command below at runtime; the public GitHub repository keeps
+  rendered copies of them for preview.
 
 Reproduce with:
 
