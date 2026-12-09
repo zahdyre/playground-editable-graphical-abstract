@@ -1,15 +1,6 @@
 ---
 name: editable-graphical-abstract
-description: >
-  Produce a source-verifiable, single-page graphical abstract (schematic,
-  mechanism, flowchart and/or data-chart panels) from provided scientific
-  materials. Deliverables: layered editable SVG source with named layers,
-  embedded-font PDF, 300-dpi PNG preview, per-element source mapping, units,
-  legends, export checks, and a result.json that echoes every field of the
-  case's output_contract plus case_id. Use when a task asks for a graphical
-  abstract, mechanism figure, pathway diagram, chart re-plot, or any
-  figure whose entities, relations and numbers must trace back to source
-  files. Do not use for prose writing or statistical analysis.
+description: Produce a source-verifiable, single-page graphical abstract (schematic, mechanism, flowchart, chart panels) from provided scientific materials, with layered editable SVG, embedded-font PDF, 300-dpi PNG, per-element source mapping, units, legends, export checks, and a result.json that echoes every output_contract field plus case_id. Use for graphical abstracts, mechanism or pathway diagrams, chart re-plots, and any figure whose entities, relations and numbers must trace back to source files. Do not use for prose writing or statistical analysis.
 ---
 
 # Editable Graphical Abstract Skill
@@ -54,11 +45,36 @@ Read `/input/case.json` and `/input/task.md` completely. Record:
 - any explicit constraints (e.g. "redraw Figure 3", "plot the actual data").
 Also list `/input` recursively so you know which materials exist.
 
+**Immediately after Phase 0** (same or next request), write a
+`/app/output/result.json` skeleton so a valid result always exists, even if
+time runs out later:
+```json
+{
+  "case_id": "<from case.json>",
+  "<every output_contract field>": null,
+  "status": "partial",
+  "summary": "started",
+  "outputs": {}, "sources": [], "uncertainties": [],
+  "change_records": [{"version": 0, "change": "skeleton written",
+                      "reason": "early save", "check": "none"}],
+  "checks": {"verdict": "not-yet-run"}
+}
+```
+Then update it at the end of every phase. If fewer than 300 s remain at any
+point, stop improving, finalize `result.json` honestly (status "partial"
+plus limits) and make sure `figure.svg`/`figure.pdf`/`figure.png` and the
+check report exist in whatever state they are.
+
 ### Phase 1 — Extract evidence (1-2 requests)
 ```bash
 mkdir -p /app/work && cd /app/work
 python3 "$SKILL_DIR/ga_extract.py" /input /app/work
 ```
+If `$SKILL_DIR` is not set, locate the scripts next to this SKILL.md
+(`/skills/weekly-skill` in the evaluation container) or with
+`find / -name ga_extract.py 2>/dev/null | head -1`. Set
+`GA_SKIP_IMAGES=1` when fewer than 600 s remain (skips PDF page-image
+rendering).
 Read `sources.json` and the extracted text under `/app/work/extracted/`.
 The script tries `pdftotext`, PyMuPDF, pypdf; renders PDF pages to PNG when
 there is no text layer. If a needed page image exists, view it; if the text
