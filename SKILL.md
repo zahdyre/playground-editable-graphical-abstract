@@ -103,12 +103,16 @@ shows the shape only, never copy its content.
   "panels": [
     {
       "id": "p1", "role": "question", "kind": "schematic",
-      "title": "Question", "source_ref": "<relpath>#p<page>",
+      "title": "Question", "caption": "<what this panel shows>",
+      "source_ref": "<relpath>#p<page>",
       "entities": [
-        {"id": "q1", "label": "<research object, from Materials>", "color": "blue"},
-        {"id": "q2", "label": "<open question, from Introduction>", "color": "orange"}
+        {"id": "q1", "label": "<research object, from Materials>", "color": "blue",
+         "evidence": "<short quote from the source>"},
+        {"id": "q2", "label": "<open question, from Introduction>", "color": "orange",
+         "evidence": "<short quote>"}
       ],
-      "relations": [{"id": "q1q2", "from": "q1", "to": "q2", "label": "<the unknown link>"}],
+      "relations": [{"id": "q1q2", "from": "q1", "to": "q2", "label": "<the unknown link>",
+                     "evidence": "<short quote>"}],
       "legend": {"entries": [
         {"color": "blue", "text": "<what blue is>"},
         {"color": "orange", "text": "<what orange is>"}
@@ -116,7 +120,8 @@ shows the shape only, never copy its content.
     },
     {
       "id": "p2", "role": "method", "kind": "mechanism",
-      "title": "Method", "source_ref": "<relpath>#p<page>",
+      "title": "Method", "caption": "<what this panel shows>",
+      "source_ref": "<relpath>#p<page>",
       "entities": [
         {"id": "m1", "label": "<step 1>", "shape": "rounded", "color": "green"},
         {"id": "m2", "label": "<step 2>", "shape": "rounded", "color": "green"},
@@ -129,7 +134,8 @@ shows the shape only, never copy its content.
     },
     {
       "id": "p3", "role": "result", "kind": "chart", "type": "bar",
-      "title": "Result", "source_ref": "<data file relpath>",
+      "title": "Result", "caption": "<what this panel shows>",
+      "source_ref": "<data file relpath>",
       "data": {"file": "<relpath of the CSV/XLSX>", "x_column": "<col>",
                "y_columns": ["<value col>"], "errors_column": "<sd col if present>"},
       "x_label": {"text": "<what x is>", "unit": "<unit>"},
@@ -139,13 +145,21 @@ shows the shape only, never copy its content.
     {
       "id": "p4", "role": "conclusion", "kind": "text",
       "title": "Conclusion", "source_ref": "<relpath>#p<page>",
-      "text": "<one or two sentences: what the study concludes, with the key numbers>",
+      "text": "<one or two sentences: what the study concludes, WITH the key numbers and units from the paper>",
       "fontsize": 8
     }
   ],
   "footnote": "<paper citation / figure source note>"
 }
 ```
+
+**Evidence rule:** fill `evidence` (a short verbatim quote or "Table 2, row 3" style
+location) on the elements that carry the study's key claims — at least 3
+across the spec, always including every number in the conclusion text.
+`ga_check` enforces a minimum of 3 evidence strings. **Conclusion rule:** the
+conclusion text must contain the key quantitative finding (number + unit); if
+the paper is genuinely qualitative, set `"qualitative": true` on the panel
+instead.
 
 If the case asks to redraw a specific original figure (e.g. Figure 3):
 make the `method` or `result` panel redraw that figure's content
