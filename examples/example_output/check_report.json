@@ -28,6 +28,11 @@
       "msg": "axes and scalebars carry units"
     },
     {
+      "check": "evidence",
+      "level": "pass",
+      "msg": "20 evidence strings present (>= 3)"
+    },
+    {
       "check": "exports",
       "level": "pass",
       "msg": "svg/pdf/png present with non-trivial sizes"
@@ -44,7 +49,7 @@
     }
   ],
   "summary": {
-    "pass": 8,
+    "pass": 9,
     "fail": 0,
     "verdict": "PASS"
   }
