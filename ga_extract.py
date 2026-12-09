@@ -96,6 +96,10 @@ def re_findall_pagebreaks(text):
 
 
 def extract_pdf_pages(path, out_dir, rel, record):
+    if os.environ.get("GA_SKIP_IMAGES"):
+        record["page_images"] = []
+        record["page_render_note"] = "skipped (GA_SKIP_IMAGES set)"
+        return
     base = os.path.splitext(os.path.basename(path))[0]
     page_dir = os.path.join(out_dir, base + "_pages")
     os.makedirs(page_dir, exist_ok=True)
