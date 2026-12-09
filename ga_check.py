@@ -62,6 +62,41 @@ def resolve_data_file(fname, spec):
     return None
 
 
+def check_evidence(spec, rep):
+    n = 0
+    for panel in spec.get("panels", []):
+        for ent in panel.get("entities", []):
+            if ent.get("evidence"):
+                n += 1
+        for rel in panel.get("relations", []):
+            if rel.get("evidence"):
+                n += 1
+        legend = panel.get("legend")
+        if legend:
+            for entry in legend.get("entries", []):
+                if entry.get("evidence"):
+                    n += 1
+        data = panel.get("data", {})
+        if isinstance(data, dict):
+            for s in (data.get("series") or []):
+                if s.get("evidence"):
+                    n += 1
+    need = 3
+    if n >= need:
+        rep["records"].append({"check": "evidence", "level": "pass",
+                               "msg": f"{n} evidence strings present (>= {need})"})
+    else:
+        fail(rep, "evidence", f"only {n} evidence strings; add short verbatim "
+                              f"quotes/locations to key elements (>= {need})")
+    # conclusion must carry the key numbers unless declared qualitative
+    for panel in spec.get("panels", []):
+        if panel.get("kind") == "text" and panel.get("role") == "conclusion":
+            text = panel.get("text", "")
+            if not panel.get("qualitative") and not re.search(r"\d", text):
+                fail(rep, "evidence", "conclusion text contains no number; add "
+                                      "the key quantitative finding or set 'qualitative': true")
+
+
 def check_source_refs(spec, sources, rep):
     known = set()
     if sources:
@@ -265,6 +300,7 @@ def main():
     check_source_refs(spec, sources, rep)
     check_legend_consistency(spec, rep)
     check_units(spec, rep)
+    check_evidence(spec, rep)
     check_exports(args.outdir, rep)
     check_svg_layers(args.outdir, rep)
 
