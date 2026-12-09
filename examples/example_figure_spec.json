@@ -46,6 +46,7 @@
       "region": [0.02, 0.17, 0.55, 0.35],
       "source_ref": "example_input/dose_response.csv",
       "title": "Ins-1 reporter under glucose (Fig. 2, mean +- SD, n=3)",
+      "caption": "Bars re-plot the provided CSV values (12/34/71/95 % at 2/5/11/20 mM) with SD error bars.",
       "data": {
         "file": "example_input/dose_response.csv",
         "x_column": "glucose_mM",
@@ -87,7 +88,7 @@
       "region": [0.02, 0.028, 0.96, 0.10],
       "source_ref": "example_materials.md",
       "title": "Conclusion (EXAMPLE)",
-      "text": "Glucose -> TF-X -> Ins-1 potentiates GSIS in beta cells; IB-1 blocks the TF-X -> Ins-1 step. Chart values are the provided CSV numbers, not invented.",
+      "text": "Glucose -> TF-X -> Ins-1 potentiates GSIS in beta cells; IB-1 blocks the TF-X -> Ins-1 step. Chart values are the provided CSV numbers (12/34/71/95 % at 2/5/11/20 mM), not invented.",
       "fontsize": 8,
       "align": "left"
     }
