@@ -1,0 +1,96 @@
+{
+  "title": "Glucose activates TF-X -> Ins-1 to potentiate insulin secretion in beta cells (EXAMPLE)",
+  "canvas": {"width_mm": 180, "height_mm": 210},
+  "reading_order": "question -> method -> result -> conclusion",
+  "meta": {"author": "EXAMPLE", "source_paper": "fictional example study", "created": "2026-12-09"},
+  "panels": [
+    {
+      "id": "p1",
+      "kind": "mechanism",
+      "region": [0.02, 0.56, 0.96, 0.37],
+      "source_ref": "example_materials.md",
+      "title": "Mechanism: glucose -> TF-X -> Ins-1 -> GSIS (redrawn from Fig. 1A)",
+      "caption": "Pathway redrawn with arrows in the causal direction of the source text.",
+      "xlim": [0, 1000],
+      "ylim": [0, 600],
+      "entities": [
+        {"id": "e1", "label": "Chronic glucose", "shape": "ellipse", "x": 90, "y": 400, "w": 150, "h": 70, "color": "yellow", "fontsize": 9, "source_ref": "example_materials.md", "evidence": "summary sentence 1"},
+        {"id": "e2", "label": "TF-X activation in beta cells", "shape": "rounded", "x": 330, "y": 400, "w": 210, "h": 80, "color": "blue", "fontsize": 9, "source_ref": "example_materials.md", "evidence": "summary sentence 1"},
+        {"id": "e3", "label": "Ins-1 promoter transcription", "shape": "rounded", "x": 610, "y": 400, "w": 210, "h": 80, "color": "green", "fontsize": 9, "source_ref": "example_materials.md", "evidence": "summary sentence 1-2"},
+        {"id": "e4", "label": "Potentiated GSIS", "shape": "chevron", "x": 870, "y": 400, "w": 180, "h": 80, "color": "orange", "fontsize": 9, "source_ref": "example_materials.md", "evidence": "summary sentence 2"},
+        {"id": "e5", "label": "Inhibitor IB-1", "shape": "rounded", "x": 610, "y": 200, "w": 170, "h": 60, "color": "gray", "fontsize": 8, "source_ref": "example_materials.md", "evidence": "summary sentence 3"}
+      ],
+      "relations": [
+        {"id": "r1", "from": "e1", "to": "e2", "style": "arrow", "label": "activates", "color": "#333333", "source_ref": "example_materials.md", "evidence": "summary sentence 1"},
+        {"id": "r2", "from": "e2", "to": "e3", "style": "arrow", "label": "binds promoter", "color": "#333333", "source_ref": "example_materials.md", "evidence": "summary sentence 2"},
+        {"id": "r3", "from": "e3", "to": "e4", "style": "arrow", "label": "increases", "color": "#333333", "source_ref": "example_materials.md", "evidence": "summary sentence 2"},
+        {"id": "r4", "from": "e5", "to": "e3", "style": "line", "label": "blocks", "color": "red", "source_ref": "example_materials.md", "evidence": "summary sentence 3"}
+      ],
+      "legend": {
+        "orientation": "horizontal",
+        "x": 60, "y": 60, "pitch": 168, "max_w": 138,
+        "entries": [
+          {"color": "yellow", "text": "upstream stimulus", "source_ref": "example_materials.md", "evidence": "sentence 1"},
+          {"color": "blue", "text": "transcription factor", "source_ref": "example_materials.md", "evidence": "sentence 1"},
+          {"color": "green", "text": "target gene", "source_ref": "example_materials.md", "evidence": "sentence 2"},
+          {"color": "orange", "text": "functional output", "source_ref": "example_materials.md", "evidence": "sentence 2"},
+          {"color": "gray", "text": "inhibitor", "source_ref": "example_materials.md", "evidence": "sentence 3"},
+          {"color": "red", "text": "inhibitory action", "source_ref": "example_materials.md", "evidence": "sentence 3"}
+        ]
+      }
+    },
+    {
+      "id": "p2",
+      "kind": "chart",
+      "type": "bar",
+      "region": [0.02, 0.17, 0.55, 0.35],
+      "source_ref": "example_input/dose_response.csv",
+      "title": "Ins-1 reporter under glucose (Fig. 2, mean +- SD, n=3)",
+      "data": {
+        "file": "example_input/dose_response.csv",
+        "x_column": "glucose_mM",
+        "y_columns": ["reporter_percent"],
+        "errors_column": "sd_percent"
+      },
+      "x_label": {"text": "Glucose", "unit": "mM"},
+      "y_label": {"text": "Reporter activity", "unit": "% of max"},
+      "legend": false,
+      "color": "blue"
+    },
+    {
+      "id": "p3",
+      "kind": "schematic",
+      "region": [0.60, 0.17, 0.38, 0.35],
+      "source_ref": "example_materials.md",
+      "title": "Beta cell secreting insulin granules (Fig. 3 sketch)",
+      "xlim": [0, 1000],
+      "ylim": [0, 800],
+      "entities": [
+        {"id": "c1", "label": "Beta cell", "shape": "ellipse", "x": 400, "y": 420, "w": 520, "h": 380, "color": "blue", "fontsize": 10, "source_ref": "example_materials.md", "evidence": "Fig. 3 description"},
+        {"id": "c2", "label": "Granules", "shape": "circle", "x": 260, "y": 480, "w": 160, "h": 160, "color": "orange", "fontsize": 6.5, "source_ref": "example_materials.md", "evidence": "Fig. 3 description"},
+        {"id": "c3", "label": "", "shape": "circle", "x": 620, "y": 300, "w": 60, "h": 60, "color": "orange", "fontsize": 7, "source_ref": "example_materials.md", "evidence": "Fig. 3 description"}
+      ],
+      "scalebars": [
+        {"x": 760, "y": 80, "length": 100, "unit": "um", "value": 10, "label": "10 \u00b5m", "source_ref": "example_materials.md", "evidence": "Fig. 3 scale bar"}
+      ],
+      "legend": {
+        "x": 60, "y": 700, "spacing": 26,
+        "entries": [
+          {"color": "blue", "text": "beta cell", "source_ref": "example_materials.md", "evidence": "Fig. 3"},
+          {"color": "orange", "text": "insulin granules", "source_ref": "example_materials.md", "evidence": "Fig. 3"}
+        ]
+      }
+    },
+    {
+      "id": "p4",
+      "kind": "text",
+      "region": [0.02, 0.028, 0.96, 0.10],
+      "source_ref": "example_materials.md",
+      "title": "Conclusion (EXAMPLE)",
+      "text": "Glucose -> TF-X -> Ins-1 potentiates GSIS in beta cells; IB-1 blocks the TF-X -> Ins-1 step. Chart values are the provided CSV numbers, not invented.",
+      "fontsize": 8,
+      "align": "left"
+    }
+  ],
+  "footnote": "EXAMPLE figure only - synthetic materials, not a real study. Rendered by ga_render 1.0.0."
+}
