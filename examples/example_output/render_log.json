@@ -1,0 +1,33 @@
+{
+  "skill_version": "1.0.0",
+  "spec": "C:\\Users\\22519\\.bohrium\\desktop\\prod\\sessions\\52beb0d3-4a4e-4060-964f-405e2b06dc21\\submission\\examples\\example_figure_spec.json",
+  "width_mm": 180.0,
+  "height_mm": 210.0,
+  "dpi": 300,
+  "files": {
+    "svg_bytes": 27607,
+    "pdf_bytes": 30523,
+    "png_bytes": 319780,
+    "png_dpi": 300,
+    "png_pixels": [
+      2623,
+      2479
+    ]
+  },
+  "fonts": {
+    "layers": [
+      "layer-panels",
+      "layer-entities",
+      "layer-relations",
+      "layer-labels",
+      "layer-legends",
+      "layer-scalebars",
+      "layer-titles"
+    ],
+    "fonts": [
+      "DejaVu Sans"
+    ],
+    "cjk": false
+  },
+  "warnings": []
+}
