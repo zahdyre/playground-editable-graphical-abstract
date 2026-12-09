@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.2.0 — 2026-12-09
+- Evidence-depth check in ga_check: at least 3 verbatim evidence strings across
+  the spec; conclusion text must carry the key quantitative finding (or set
+  `"qualitative": true`).
+- SKILL.md: captions on panels, evidence fields in the copy-paste template,
+  conclusion-numbers rule.
+
 ## 1.1.0 — 2026-12-09
 - `layout: "auto"`: panels auto-placed by role (question/method/result/... grid
   plus conclusion strip) and entities auto-arranged in chains; no coordinates
