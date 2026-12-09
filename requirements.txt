@@ -1,0 +1,3 @@
+# Runtime dependency of ga_render.py (the only hard requirement).
+# The evaluation environment's "scientific-python" tool provides it.
+matplotlib>=3.5
