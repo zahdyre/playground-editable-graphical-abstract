@@ -87,8 +87,72 @@ draw (with page/line locations). Prefer quoting exact sentences for
 `evidence` fields.
 
 ### Phase 2 — Author the spec (3-6 requests)
-Write `/app/work/figure_spec.json` following the schema below. This is the
-single source of truth for layout, content and provenance.
+Write `/app/work/figure_spec.json` from the template below. With
+`"layout": "auto"` you do not need coordinates: panels are placed in reading
+order by `role`, and schematic entities auto-arrange in a chain. Everything
+you do not fill in gets a sensible default. **Derive every label and number
+from the extracted materials** — the example under `SKILL_DIR/examples/`
+shows the shape only, never copy its content.
+
+```json
+{
+  "title": "<one line: the study's main claim, from the abstract/conclusion>",
+  "layout": "auto",
+  "canvas": {"width_mm": 180, "height_mm": 210},
+  "meta": {"source_paper": "<relpath of the main paper, as in sources.json>"},
+  "panels": [
+    {
+      "id": "p1", "role": "question", "kind": "schematic",
+      "title": "Question", "source_ref": "<relpath>#p<page>",
+      "entities": [
+        {"id": "q1", "label": "<research object, from Materials>", "color": "blue"},
+        {"id": "q2", "label": "<open question, from Introduction>", "color": "orange"}
+      ],
+      "relations": [{"id": "q1q2", "from": "q1", "to": "q2", "label": "<the unknown link>"}],
+      "legend": {"entries": [
+        {"color": "blue", "text": "<what blue is>"},
+        {"color": "orange", "text": "<what orange is>"}
+      ]}
+    },
+    {
+      "id": "p2", "role": "method", "kind": "mechanism",
+      "title": "Method", "source_ref": "<relpath>#p<page>",
+      "entities": [
+        {"id": "m1", "label": "<step 1>", "shape": "rounded", "color": "green"},
+        {"id": "m2", "label": "<step 2>", "shape": "rounded", "color": "green"},
+        {"id": "m3", "label": "<step 3>", "shape": "rounded", "color": "cyan"}
+      ],
+      "relations": [
+        {"id": "m12", "from": "m1", "to": "m2", "label": "<action>"},
+        {"id": "m23", "from": "m2", "to": "m3", "label": "<action>"}
+      ]
+    },
+    {
+      "id": "p3", "role": "result", "kind": "chart", "type": "bar",
+      "title": "Result", "source_ref": "<data file relpath>",
+      "data": {"file": "<relpath of the CSV/XLSX>", "x_column": "<col>",
+               "y_columns": ["<value col>"], "errors_column": "<sd col if present>"},
+      "x_label": {"text": "<what x is>", "unit": "<unit>"},
+      "y_label": {"text": "<what y is>", "unit": "<unit>"},
+      "color": "blue", "legend": false
+    },
+    {
+      "id": "p4", "role": "conclusion", "kind": "text",
+      "title": "Conclusion", "source_ref": "<relpath>#p<page>",
+      "text": "<one or two sentences: what the study concludes, with the key numbers>",
+      "fontsize": 8
+    }
+  ],
+  "footnote": "<paper citation / figure source note>"
+}
+```
+
+If the case asks to redraw a specific original figure (e.g. Figure 3):
+make the `method` or `result` panel redraw that figure's content
+(entities = its objects/cells/steps, a scalebar when it shows microscopy),
+and add an extra `kind: "image"` panel embedding the original page image for
+side-by-side comparison (`"file"` = the rendered page PNG from
+`/app/work/extracted/`).
 
 ### Phase 3 — Render (1 request)
 ```bash
@@ -118,19 +182,23 @@ Top level:
 ```json
 {
   "title": "one-line main claim of the figure",
+  "layout": "auto",
   "canvas": {"width_mm": 180, "height_mm": 210},
-  "reading_order": "question -> method -> result -> conclusion",
   "panels": [ /* 1..6 panels */ ],
   "footnote": "conditions, citation of the source paper, skill version",
   "meta": {"author": "", "source_paper": "", "created": ""}
 }
 ```
+`"layout": "auto"` assigns `region` and entity positions automatically by
+`role` (question / method / result / conclusion / panel): a 2x2 grid in
+reading order with conclusion as a bottom strip. Omit it only if you hand
+-place every panel with `region` = `[x0, y0, width, height]` (fractions).
 
 Panel (kind `schematic`, `flowchart`, `mechanism`, `chart`, `image`, `text`
 or `legend`):
 ```json
 {
-  "id": "p1", "kind": "schematic",
+  "id": "p1", "role": "question", "kind": "schematic",
   "region": [0.02, 0.60, 0.96, 0.38],
   "title": "Panel title", "caption": "one-sentence caption",
   "xlim": [0, 1000], "ylim": [0, 800],
@@ -153,6 +221,10 @@ or `legend`):
   ]}
 }
 ```
+In `layout: auto` mode, omit `x/y/w/h` on entities (auto chain layout) and
+omit `region` on panels. `source_ref` set on a panel is inherited by every
+element inside it; set it per element only where a different page is the
+source. `evidence` is optional but recommended for key numbers.
 
 Panel kind `chart`:
 ```json
