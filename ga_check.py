@@ -262,6 +262,10 @@ def check_schema(spec, rep):
             problems.append(f"duplicate panel id {p['id']}")
         else:
             ids.add(p["id"])
+        if not p.get("title"):
+            problems.append(f"panel {p.get('id', '?')} has no title")
+        if p.get("kind") in ("chart", "image") and not p.get("caption"):
+            problems.append(f"panel {p.get('id', '?')} (kind {p.get('kind')}) has no caption")
     if problems:
         fail(rep, "schema", "; ".join(problems))
     else:
